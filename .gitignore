@@ -1,0 +1,24 @@
+# Test & temporary files
+final_test.php
+manual_test.php
+test_*.php
+generate_correct_hashes.php
+
+# Storage/logs (if used)
+storage/
+logs/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+/.idea/
+/.vscode/
+
+# Config files with secrets (we'll use template instead)
+app/config/database.php
+app/config/config.php
+
+# Archive files
+construction_ms.zip
