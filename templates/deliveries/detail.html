@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Delivery {{ d.pk }} - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'delivery_list' %}">{% icon "back" %} Deliveries</a>
+<div class="page-head"><div><h1>Delivery for {{ d.order.customer_name }}</h1><p>{{ d.date|date:"l d F Y" }} · <a href="{% url 'order_detail' d.order_id %}">{{ d.order.number }}</a>{% if d.order.location %} · {{ d.order.location }}{% endif %}</p></div>{% if d.is_void %}<span class="chip bad">Void</span>{% endif %}
+  {% if can_note %}<form method="post" action="{% url 'note_print' d.pk %}" target="_blank">{% csrf_token %}<button class="btn">{% icon "journal" %} Print delivery note {{ note_number }}</button></form>{% endif %}</div>
+<section class="panel"><div class="tbl-wrap"><table>
+  <thead><tr><th>Block</th><th class="num">Quantity</th></tr></thead>
+  <tbody>{% for l in d.lines.all %}<tr><td>{{ l.order_line.product.name }}</td><td class="num">{{ l.quantity }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td>Total blocks</td><td class="num">{{ d.blocks }}</td></tr></tfoot></table></div>
+  <dl class="facts"><div><dt>Recorded by</dt><dd>{{ d.created_by.display_name|default:"-" }}</dd></div>{% if show_payout %}<div><dt>Loader payout</dt><dd>{{ currency }}{{ d.payout|floatformat:"2g" }}</dd></div>{% endif %}{% if d.notes %}<div><dt>Notes</dt><dd>{{ d.notes }}</dd></div>{% endif %}</dl>
+</section>
+{% url 'delivery_void' d.pk as void_url %}{% include "partials/void_box.html" with noun="delivery" void_url=void_url can_void=can_void %}
+{% endblock %}

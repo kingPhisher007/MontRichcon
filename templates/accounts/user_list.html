@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+<div class="page-head"><div><h1>Users</h1><p>People who can log in, and how much each can do.</p></div>
+  <a class="btn primary" href="{% url 'user_create' %}">{% icon "plus" %} New user</a></div>
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Username</th><th>Name</th><th>Type</th><th>Permissions</th><th>Status</th><th>Last login</th><th></th></tr></thead>
+  <tbody>{% for u in users %}
+    <tr {% if not u.is_active %}class="off"{% endif %}><td><a href="{% url 'user_edit' u.pk %}">{{ u.username }}</a></td><td>{{ u.get_full_name }}</td>
+      <td>{% if u.is_superuser %}<span class="tag">Admin</span>{% else %}Staff{% endif %}</td>
+      <td>{% if u.is_superuser %}Everything{% else %}<div class="meter"><span class="track"><span class="fill" style="width:{{ u.grant_pct }}%"></span></span><b>{{ u.grant_n }}</b></div>{% endif %}</td>
+      <td>{% if u.is_active %}<span class="chip ok">Active</span>{% else %}<span class="chip">Inactive</span>{% endif %}</td>
+      <td class="small muted">{{ u.last_login|date:"d M Y H:i"|default:"never" }}</td>
+      <td class="actions"><a class="btn sm quiet" href="{% url 'user_edit' u.pk %}">Open</a></td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "receipts/_print_base.html" %}{% block body %}
+<dl>
+  <dt>Received from</dt><dd>{{ o.customer_name }}{% if o.phone %} ({{ o.phone }}){% endif %}</dd>
+  <dt>For order</dt><dd>{{ o.number }}</dd>
+  <dt>Amount received</dt><dd class="big">{{ currency }}{{ p.amount|floatformat:"2g" }}</dd>
+  <dt>Paid by</dt><dd>{{ p.get_method_display }}{% if p.reference %} · {{ p.reference }}{% endif %}</dd>
+  <dt>Payment date</dt><dd>{{ p.date|date:"d F Y" }}</dd>
+</dl>
+<table><thead><tr><th>Blocks ordered</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Total</th></tr></thead>
+<tbody>{% for l in o.lines.all %}<tr><td>{{ l.product.name }}</td><td class="n">{{ l.quantity }}</td><td class="n">{{ l.unit_price|floatformat:"2g" }}</td><td class="n">{{ l.line_total|floatformat:"2g" }}</td></tr>{% endfor %}</tbody></table>
+<dl><dt>Order total</dt><dd>{{ currency }}{{ o.total|floatformat:"2g" }}</dd><dt>Paid so far</dt><dd>{{ currency }}{{ paid_total|floatformat:"2g" }}</dd><dt>Balance</dt><dd>{{ currency }}{{ balance|floatformat:"2g" }}</dd><dt>Received by</dt><dd>{{ p.created_by.display_name|default:"-" }}</dd></dl>
+<div class="sign"><div>Customer</div><div>Cashier</div></div>
+{% endblock %}

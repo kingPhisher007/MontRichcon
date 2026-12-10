@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1><p>Only the admin can change these.</p></div></div>
+<form method="post" class="panel form-wrap">{% csrf_token %}
+  {% for r in rows %}
+  <div class="field"><label for="s_{{ r.spec.key }}">{{ r.spec.label }}</label>
+    <input type="text" id="s_{{ r.spec.key }}" name="{{ r.spec.key }}" value="{{ r.value }}" {% if r.error %}aria-invalid="true"{% endif %}>
+    {% if r.error %}<span class="err">{{ r.error }}</span>{% endif %}</div>
+  {% endfor %}
+  <div class="form-actions"><button class="btn primary">Save settings</button></div>
+</form>
+{% endblock %}

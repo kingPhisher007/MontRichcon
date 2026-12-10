@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Opening balance or correction - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'stock_overview' %}">{% icon "back" %} Stock</a>
+<div class="page-head"><div><h1>Opening balance or correction</h1><p>Use an opening balance once per item, to say what is on site when you start. Use a correction after a count or a loss. Both are written to the ledger and the audit log with your reason.</p></div></div>
+<form method="post" class="panel form-wrap" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="msgs">{% for e in form.non_field_errors %}<div class="msg error">{% icon "alert" %}<span>{{ e }}</span></div>{% endfor %}</div>{% endif %}
+  {% for f in form %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% if f.help_text %}<span class="hint">{{ f.help_text }}</span>{% endif %}{% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>{% endfor %}
+  <div class="form-actions"><button class="btn primary">Save to stock</button><a class="btn quiet" href="{% url 'stock_overview' %}">Cancel</a></div>
+</form>
+{% endblock %}

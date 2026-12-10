@@ -1,0 +1,72 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ o.number }} - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'order_list' %}">{% icon "back" %} Orders</a>
+<div class="page-head"><div><h1>{{ o.number }}: {{ o.customer_name }}{% if o.is_sale %} <span class="chip">Sale</span>{% endif %}</h1><p>{{ o.date|date:"l d F Y" }}{% if o.phone %} · {{ o.phone }}{% endif %}{% if o.location %} · {{ o.location }}{% endif %}</p></div>
+  <div class="row-inline">
+    {% if o.is_void %}<span class="chip bad">Cancelled</span>
+    {% else %}
+      <span class="chip {% if o.pay_status == 'paid' %}ok{% elif o.pay_status == 'part' %}warn{% else %}bad{% endif %}">{% if o.pay_status == "paid" %}Paid{% elif o.pay_status == "part" %}Part paid{% else %}Not paid{% endif %}</span>
+      <span class="chip {% if o.delivery_status == 'done' %}ok{% elif o.delivery_status == 'part' %}warn{% endif %}">{% if o.delivery_status == "done" %}Delivered{% elif o.delivery_status == "part" %}Part delivered{% else %}Not delivered{% endif %}</span>
+    {% endif %}
+    {% if can_edit %}<a class="btn quiet" href="{% url 'order_edit' o.pk %}">{% icon "edit" %} Edit</a>{% endif %}
+    {% if can_deliver %}<a class="btn primary" href="{% url 'order_deliver' o.pk %}">{% icon "truck" %} Record delivery</a>{% endif %}
+  </div></div>
+{% if o.notes %}<p class="faint">{{ o.notes }}</p>{% endif %}
+{% if credit_blocked and can_deliver %}<div class="msgs"><div class="msg warning">{% icon "alert" %}<span>{{ currency }}{{ o.balance|floatformat:"2g" }} is still owed. You can record a delivery only after it is paid, unless someone allowed to approve credit does it.</span></div></div>{% endif %}
+
+<section class="panel" style="margin-bottom:16px" aria-labelledby="l-h">
+  <div class="panel-head"><h2 id="l-h">Blocks</h2><span class="faint small">{{ o.blocks_delivered }} of {{ o.blocks_ordered }} delivered</span></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Block</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th><th>Delivered</th></tr></thead>
+    <tbody>{% for l in o.lines.all %}<tr><td>{{ l.product.name }}</td><td class="num">{{ l.quantity }}</td><td class="money">{{ l.unit_price|floatformat:"2g" }}</td><td class="money">{{ l.line_total|floatformat:"2g" }}</td>
+      <td><div class="prog"><span class="track"><span class="fill {% if l.remaining <= 0 %}ok{% endif %}" style="width:{{ l.delivered_pct }}%"></span></span><small>{{ l.delivered }} of {{ l.quantity }}</small></div></td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="3">Order total</td><td class="money">{{ o.total|floatformat:"2g" }}</td><td></td></tr></tfoot>
+  </table></div>
+</section>
+
+<div class="grid-2">
+<section class="panel" aria-labelledby="p-h">
+  <div class="panel-head"><h2 id="p-h">Payments</h2><span class="faint small">{{ currency }}{{ o.paid|floatformat:"2g" }} of {{ currency }}{{ o.total|floatformat:"2g" }}</span></div>
+  <div class="prog" style="margin:8px 0 12px"><span class="track"><span class="fill {% if o.pay_status == 'paid' %}ok{% endif %}" style="width:{{ o.paid_pct }}%"></span></span><small>{% if o.balance > 0 %}{{ currency }}{{ o.balance|floatformat:"2g" }} still to pay{% else %}Paid in full{% endif %}</small></div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Date</th><th>By</th><th>Receipt</th><th class="num">Amount</th><th></th></tr></thead>
+    <tbody>{% for p in o.payments.all %}<tr {% if p.is_void %}class="void"{% endif %}><td style="white-space:nowrap">{{ p.date|date:"d M Y" }}</td><td>{{ p.get_method_display }}{% if p.reference %} <span class="faint small">{{ p.reference }}</span>{% endif %}</td><td style="white-space:nowrap">{% if can_see_receipts and p.receipt %}<a href="{% url 'receipt_detail' p.receipt.pk %}">{{ p.receipt.number }}</a>{% endif %}</td><td class="money">{{ p.amount|floatformat:"2g" }}</td>
+      <td class="actions">{% if p.is_void %}<span class="chip bad" title="{{ p.void_reason }}">Void</span>{% elif can_void_payment %}<details class="void-inline"><summary>Void</summary><form method="post" action="{% url 'payment_void' p.pk %}">{% csrf_token %}<input name="reason" required maxlength="200" placeholder="Reason"><button class="btn sm danger">Void</button></form></details>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">Nothing paid yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if pay_form %}<form method="post" action="{% url 'order_pay' o.pk %}" style="margin-top:14px">{% csrf_token %}
+    <div class="row-inline">
+      <div class="field"><label for="id_amount">Amount ({{ currency }})</label>{{ pay_form.amount }}</div>
+      <div class="field"><label for="id_method">Paid by</label>{{ pay_form.method }}</div>
+      <div class="field"><label for="id_date">Date</label>{{ pay_form.date }}</div>
+      <div class="field"><label for="id_reference">Reference</label>{{ pay_form.reference }}</div>
+      <button class="btn primary">Add payment</button>
+    </div></form>{% endif %}
+</section>
+
+<section class="panel" aria-labelledby="d-h">
+  <div class="panel-head"><h2 id="d-h">Deliveries</h2>{% if can_deliver %}<a class="btn sm" href="{% url 'order_deliver' o.pk %}">{% icon "plus" %} Record delivery</a>{% endif %}</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Date</th><th>Blocks</th><th>Notes</th><th></th></tr></thead>
+    <tbody>{% for d in deliveries %}<tr {% if d.is_void %}class="void"{% endif %}><td><a href="{% url 'delivery_detail' d.pk %}">{{ d.date|date:"d M Y" }}</a></td>
+      <td>{% for l in d.lines.all %}{{ l.quantity }} × {{ l.order_line.product.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{{ d.notes }}</td>
+      <td class="actions">{% if d.is_void %}<span class="chip bad" title="{{ d.void_reason }}">Void</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="empty">Nothing delivered yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+</div>
+
+{% if o.is_void %}<div class="msgs" style="margin-top:16px"><div class="msg warning">{% icon "alert" %}<span>Cancelled {{ o.voided_at|date:"d M Y H:i" }}{% if o.voided_by %} by {{ o.voided_by.display_name }}{% endif %}: {{ o.void_reason }}.</span></div></div>{% endif %}
+<section class="panel" style="margin-top:16px" aria-labelledby="t-h">
+  <div class="panel-head"><h2 id="t-h">Timeline</h2><span class="faint small">everything that happened on this {{ o.kind_label|lower }}</span></div>
+  <ol class="timeline">{% for e in timeline %}<li {% if e.bad %}class="bad"{% endif %}><time>{{ e.at|date:"d M Y H:i" }}</time><span>{{ e.text }}</span><small class="faint">{{ e.by|default:"" }}</small></li>{% endfor %}</ol>
+</section>
+{% if can_cancel %}{% url 'order_cancel' o.pk as void_url %}
+<form method="post" action="{{ void_url }}" class="panel void-box">{% csrf_token %}
+  <h2>Cancel this {{ o.kind_label|lower }}</h2>
+  <p class="panel-sub">Use this if the customer changed their mind or it was entered by mistake. Void its payments and deliveries first. The order stays in the list, marked cancelled.</p>
+  <div class="field"><label for="void_reason">Reason</label><input type="text" id="void_reason" name="reason" maxlength="200" required placeholder="For example: customer cancelled"></div>
+  <button class="btn danger">Cancel {{ o.kind_label|lower }}</button>
+</form>{% endif %}
+{% endblock %}

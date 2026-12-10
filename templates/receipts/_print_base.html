@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} {{ number }}{% if copy > 1 %} DUPLICATE{% endif %}</title>
+<style>
+  body { font: 15px/1.5 system-ui, "Segoe UI", sans-serif; color: #111; margin: 0; padding: 24px; background: #eee; }
+  .sheet { position: relative; max-width: 560px; margin: 0 auto; background: #fff; padding: 32px; border: 1px solid #bbb; overflow: hidden; }
+  h1 { font-size: 1.3rem; margin: 0; } .co { font-size: 1.1rem; font-weight: 700; }
+  .top { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 16px; }
+  .num { text-align: right; font-weight: 700; font-size: 1.1rem; }
+  dl { display: grid; grid-template-columns: 160px 1fr; gap: 6px 12px; margin: 0 0 16px; } dt { color: #555; } dd { margin: 0; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; } th, td { padding: 6px 8px; border-bottom: 1px solid #ccc; text-align: left; } th.n, td.n { text-align: right; }
+  .big { font-size: 1.5rem; font-weight: 800; }
+  .dup { position: absolute; top: 40%; left: -10%; width: 120%; text-align: center; font-size: 4rem; font-weight: 900; letter-spacing: .3rem; color: rgba(200,0,0,.18); transform: rotate(-24deg); pointer-events: none; }
+  .dupnote { background: #fde8e8; border: 1px solid #c00; color: #900; padding: 6px 10px; font-weight: 700; margin-bottom: 14px; }
+  .sign { display: flex; gap: 32px; margin-top: 36px; } .sign div { flex: 1; border-top: 1px solid #111; padding-top: 4px; font-size: .85rem; color: #555; }
+  .foot { margin-top: 18px; font-size: .8rem; color: #555; }
+  .actions { max-width: 560px; margin: 0 auto 12px; display: flex; gap: 8px; } .actions button, .actions a { font: inherit; padding: 8px 14px; border: 1px solid #333; background: #fff; border-radius: 6px; cursor: pointer; color: #111; text-decoration: none; }
+  @media print { body { background: #fff; padding: 0; } .sheet { border: 0; } .actions { display: none; } }
+</style></head>
+<body data-autoprint="1">
+<div class="actions"><button type="button" id="print-now">Print or save as PDF</button><a href="javascript:window.close()">Close</a></div>
+<div class="sheet">
+  {% if copy > 1 %}<div class="dup" aria-hidden="true">DUPLICATE</div>{% endif %}
+  <div class="top"><div><div class="co">{{ company_name }}</div><h1>{{ title }}</h1></div><div class="num">{{ number }}<br><span style="font-weight:400;font-size:.9rem">{{ doc_date|date:"d F Y" }}</span></div></div>
+  {% if copy > 1 %}<div class="dupnote">DUPLICATE: copy {{ copy }}. The original was printed first.</div>{% endif %}
+  {% block body %}{% endblock %}
+  <p class="foot">Printed {% now "d M Y H:i" %} by {{ printed_by.display_name }}.</p>
+</div>
+<script src="{% static 'js/print.js' %}"></script>
+</body></html>

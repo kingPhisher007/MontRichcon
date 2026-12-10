@@ -1,0 +1,13 @@
+{% extends "receipts/_print_base.html" %}{% block body %}
+<dl>
+  <dt>Customer</dt><dd>{{ o.customer_name }}{% if o.phone %} ({{ o.phone }}){% endif %}</dd>
+  <dt>Deliver to</dt><dd>{{ o.location|default:"-" }}</dd>
+  <dt>Order</dt><dd>{{ o.number }}</dd>
+  <dt>Delivery date</dt><dd>{{ d.date|date:"d F Y" }}</dd>
+</dl>
+<table><thead><tr><th>Block</th><th class="n">Quantity</th></tr></thead>
+<tbody>{% for l in d.lines.all %}<tr><td>{{ l.order_line.product.name }}</td><td class="n">{{ l.quantity }}</td></tr>{% endfor %}</tbody>
+<tfoot><tr><th>Total blocks</th><th class="n">{{ d.blocks }}</th></tr></tfoot></table>
+{% if d.notes %}<p>Notes: {{ d.notes }}</p>{% endif %}
+<div class="sign"><div>Received by (name and signature)</div><div>Loaded by</div></div>
+{% endblock %}

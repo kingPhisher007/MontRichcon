@@ -1,0 +1,11 @@
+{% load ui %}
+{% if obj.is_void %}
+<div class="msgs" style="margin-top:16px"><div class="msg warning">{% icon "alert" %}<span>Voided {{ obj.voided_at|date:"d M Y H:i" }}{% if obj.voided_by %} by {{ obj.voided_by.display_name }}{% endif %}: {{ obj.void_reason }}. A void record cannot be changed.</span></div></div>
+{% elif can_void %}
+<form method="post" action="{{ void_url }}" class="panel void-box">{% csrf_token %}
+  <h2>Void this {{ noun }}</h2>
+  <p class="panel-sub">Use this if it was entered by mistake. It stays in the list, marked void, and stops counting in totals. This cannot be undone.</p>
+  <div class="field"><label for="void_reason">Reason</label><input type="text" id="void_reason" name="reason" maxlength="200" required placeholder="For example: entered twice"></div>
+  <button class="btn danger">Void {{ noun }}</button>
+</form>
+{% endif %}

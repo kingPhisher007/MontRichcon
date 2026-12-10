@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Record delivery - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'delivery_list' %}">{% icon "back" %} Deliveries</a>
+<div class="page-head"><div><h1>Which order is going out?</h1><p>Orders with blocks still to deliver. Sales are delivered when you save them. Pick one to record what was loaded.</p></div></div>
+<form class="toolbar" method="get" role="search"><input type="search" name="q" value="{{ q }}" placeholder="Customer or order number" aria-label="Search orders"><button class="btn">{% icon "search" %} Search</button></form>
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Order</th><th>Customer</th><th>Still to deliver</th><th>Payment</th><th></th></tr></thead>
+  <tbody>{% for o in rows %}<tr><td><a href="{% url 'order_detail' o.pk %}">{{ o.number }}</a><br><span class="faint small">{{ o.date|date:"d M" }}</span></td>
+    <td>{{ o.customer_name }}{% if o.location %}<br><span class="faint small">{{ o.location }}</span>{% endif %}</td>
+    <td>{% for l in o.lines.all %}{% if l.remaining > 0 %}{{ l.remaining }} × {{ l.product.name }}{% if not forloop.last %}<br>{% endif %}{% endif %}{% endfor %}</td>
+    <td>{% if o.balance > 0 %}<span class="chip warn">Owes {{ currency }}{{ o.balance|floatformat:"2g" }}</span>{% else %}<span class="chip ok">Paid</span>{% endif %}</td>
+    <td class="actions"><a class="btn sm primary" href="{% url 'order_deliver' o.pk %}">Record delivery</a></td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">No order has blocks waiting to be delivered.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

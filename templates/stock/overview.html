@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Stock - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Stock</h1><p>Added up from every purchase, production record and correction. Nobody types a stock number directly.</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="{% url 'stock_history' %}">Movement history</a>{% if can_adjust %}<a class="btn primary" href="{% url 'stock_adjust' %}">Opening balance or correction</a>{% endif %}</div></div>
+
+{% if any_negative %}<div class="msgs"><div class="msg warning">{% icon "alert" %}<span>Some stock is below zero. This usually means purchases or an opening balance have not been recorded yet.</span></div></div>{% endif %}
+
+<section class="panel" aria-labelledby="blk-h" style="margin-bottom:20px">
+  <div class="panel-head"><h2 id="blk-h">Blocks</h2><span class="faint small">newly made blocks cure for {{ curing_days }} days before they can be sold</span></div>
+  <p class="panel-sub">Available is what can be sold or delivered today. Curing blocks are counted but locked.</p>
+  <div class="cards">{% for r in blocks %}
+    <div class="scard {% if r.negative %}neg{% elif r.low %}low{% endif %}">
+      <div class="top"><span>{% block_glyph r.product.size_inches r.product.block_type %}</span>
+        {% if r.negative %}<span class="chip bad">Below zero</span>{% elif r.low %}<span class="chip warn">Low stock</span>{% endif %}</div>
+      <div><strong>{{ r.product.short_label }}</strong></div>
+      <div class="big">{{ r.available|floatformat:"0g" }} <span class="unit">available</span></div>
+      <div class="stackbar" role="img" aria-label="{{ r.available|floatformat:'0g' }} available and {{ r.curing|floatformat:'0g' }} curing"><span class="a" style="width:{{ r.avail_pct }}%"></span><span class="c" style="width:{{ r.curing_pct }}%"></span></div>
+      <div class="small muted">{% if r.curing > 0 %}{{ r.curing|floatformat:"0g" }} curing{% if r.next_ready %}, first ready {{ r.next_ready|date:"D d M" }}{% endif %}{% else %}Nothing curing{% endif %}{% if r.product.low_stock_level %} &middot; warn at {{ r.product.low_stock_level }}{% endif %}</div>
+    </div>{% empty %}<p class="faint">No blocks in the product list.</p>{% endfor %}</div>
+  <div class="legend"><span><i class="dot worked"></i> Available</span><span><i class="dot" style="background:repeating-linear-gradient(135deg,var(--bar) 0 3px,transparent 3px 6px);border-color:var(--bar)"></i> Curing</span></div>
+</section>
+
+<section class="panel" aria-labelledby="raw-h" style="margin-bottom:20px">
+  <div class="panel-head"><h2 id="raw-h">Raw materials</h2></div>
+  <p class="panel-sub">Cement bought adds to the count and production takes it out. Quarry dust is only counted when bought.</p>
+  <div class="cards">{% for r in raw %}
+    <div class="scard {% if r.negative %}neg{% elif r.low %}low{% endif %}">
+      <div class="top"><strong>{{ r.product }}</strong>{% if r.negative %}<span class="chip bad">Below zero</span>{% elif r.low %}<span class="chip warn">Low stock</span>{% endif %}</div>
+      <div class="big">{{ r.on_hand|floatformat:"-2g" }} <span class="unit">{{ r.product.unit }}s</span></div>
+      <div class="stackbar" role="img" aria-label="{{ r.on_hand|floatformat:'-2g' }} {{ r.product.unit }}s on hand"><span class="a" style="width:{{ r.avail_pct }}%"></span></div>
+      <div class="small muted">{% if r.product.low_stock_level %}Warn at {{ r.product.low_stock_level }} {{ r.product.unit }}s{% else %}No low-stock level set{% endif %}</div>
+    </div>{% endfor %}
+    <div class="scard">
+      <div class="top"><strong>Quarry dust bought</strong></div>
+      <div class="big">{{ dust_trips|floatformat:"-2g" }} <span class="unit">trips</span></div>
+      <div class="small muted">in the last {{ dust_days }} days, {{ dust_buys }} purchase{{ dust_buys|pluralize }}</div>
+      <div class="seg" style="margin-top:8px">{% for d in dust_options %}<a href="?dust={{ d }}" {% if d == dust_days %}aria-current="true"{% endif %}>{{ d }}d</a>{% endfor %}</div>
+    </div></div>
+</section>
+
+<div class="panel-head"><h2>Latest movements</h2><a class="small" href="{% url 'stock_history' %}">See all</a></div>
+<div class="tbl-wrap" style="margin-top:8px"><table>
+  <thead><tr><th>Date</th><th>Item</th><th>What</th><th class="num">Change</th><th>From</th></tr></thead>
+  <tbody>{% for m in recent %}<tr><td style="white-space:nowrap">{{ m.date|date:"d M Y" }}</td><td>{{ m.product }}</td><td>{{ m.get_kind_display }}</td>
+    <td class="num {% if m.quantity > 0 %}mv-plus{% else %}mv-minus{% endif %}">{{ m.quantity|floatformat:"-2g" }}</td>
+    <td>{% if m.src.url %}<a href="{{ m.src.url }}">{{ m.src.label }}</a>{% else %}{{ m.src.label|default:m.reason }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">Nothing yet. Record an opening balance, a purchase or production.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

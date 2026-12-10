@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ master.title }} - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ master.title }}</h1><p>{{ master.blurb }}</p></div>
+  {% if can_add %}<a class="btn primary" href="{% url 'master_add' master.key %}">{% icon "plus" %} Add {{ master.singular }}</a>{% endif %}
+</div>
+
+{% if master.key == "product" and bars %}
+<section class="panel" style="margin-bottom:20px" aria-labelledby="price-h">
+  <div class="panel-head"><h2 id="price-h">Selling price per block</h2><span class="faint small">{{ currency }} each</span></div>
+  <p class="panel-sub">Active blocks, highest first. Bars start at zero so the lengths compare honestly.</p>
+  <div class="hbars">{% for b in bars %}
+    <div class="hbar"><span class="name">{{ b.p.short_label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ currency }}{{ b.p.price_text }}</span></div>
+  {% endfor %}</div>
+  {% if unpriced %}<p class="small faint" style="margin-top:14px">No price yet: {% for p in unpriced %}{{ p.short_label }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+</section>
+{% elif master.key == "product" and unpriced %}
+<div class="msgs"><div class="msg warning">{% icon "alert" %}<span>No block has a selling price yet. Open each block and enter its price.</span></div></div>
+{% endif %}
+
+<form class="toolbar" method="get" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by name" aria-label="Search {{ master.plural }}">
+  {% if show_all %}<input type="hidden" name="show" value="all">{% endif %}
+  <button class="btn">{% icon "search" %} Search</button>
+  <span class="seg" style="margin-left:auto">
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" {% if not show_all %}aria-current="true"{% endif %}>Active {{ active_n }}</a>
+    <a href="?show=all{% if q %}&q={{ q|urlencode }}{% endif %}" {% if show_all %}aria-current="true"{% endif %}>All {{ active_n|add:inactive_n }}</a>
+  </span>
+</form>
+
+<div class="tbl-wrap">
+  <table>
+    <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}<th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr {% if not r.obj.is_active %}class="off"{% endif %}>
+        {% for c in r.cells %}<td>{% if forloop.first and can_edit %}<a href="{% url 'master_edit' master.key r.obj.pk %}">{{ c }}</a>{% else %}{{ c }}{% endif %}</td>{% endfor %}
+        <td>{% if r.obj.is_active %}<span class="chip ok">Active</span>{% else %}<span class="chip">Inactive</span>{% endif %}</td>
+        <td class="actions">
+          {% if can_edit %}<a class="btn sm quiet" href="{% url 'master_edit' master.key r.obj.pk %}">{% icon "edit" %} Edit</a>{% endif %}
+          {% if can_toggle %}<form method="post" action="{% url 'master_toggle' master.key r.obj.pk %}">{% csrf_token %}<button class="btn sm quiet {% if r.obj.is_active %}danger{% endif %}">{% if r.obj.is_active %}Deactivate{% else %}Reactivate{% endif %}</button></form>{% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="{{ headers|length|add:2 }}" class="empty">{% if q %}Nothing matches "{{ q }}".{% else %}No {{ master.plural }} yet.{% if can_add %} Add the first one with the button above.{% endif %}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

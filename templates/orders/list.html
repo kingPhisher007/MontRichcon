@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Orders - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Orders and sales</h1><p>An order is saved to deliver and be paid for later. A sale is sold and delivered the same day.</p></div>
+  {% if can_add %}<a class="btn primary" href="{% url 'order_add' %}">{% icon "plus" %} New order or sale</a>{% endif %}</div>
+
+<div class="stats">
+  <div class="stat"><span class="lbl">{% icon "journal" %}Orders</span><span class="big">{{ n_orders }}</span><span class="sub">{{ currency }}{{ value|floatformat:"2g" }} ordered</span></div>
+  <div class="stat"><span class="lbl">{% icon "wallet" %}Collected</span><span class="big">{{ currency }}{{ collected|floatformat:"0g" }}</span><span class="sub">paid so far</span></div>
+  <div class="stat"><span class="lbl">{% icon "alert" %}Still owed</span><span class="big">{{ currency }}{{ owed|floatformat:"0g" }}</span><span class="sub">on {{ owing_n }} order{{ owing_n|pluralize }}</span></div>
+  <div class="stat"><span class="lbl">{% icon "truck" %}To deliver</span><span class="big">{{ blocks_left }}</span><span class="sub">blocks still at the yard</span></div>
+</div>
+
+{% if left_bars %}<section class="panel" style="margin-bottom:20px" aria-labelledby="left-h">
+  <div class="panel-head"><h2 id="left-h">Blocks still to deliver</h2><span class="faint small">open orders in this filter</span></div>
+  <div class="hbars">{% for b in left_bars %}<div class="hbar"><span class="name">{{ b.label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ b.value }}</span></div>{% endfor %}</div>
+</section>{% endif %}
+
+<form class="filters" method="get">
+  <div class="field"><label for="f_from">From</label><input type="date" id="f_from" name="from" value="{{ date_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_to">To</label><input type="date" id="f_to" name="to" value="{{ date_to|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_st">Show</label><select id="f_st" name="status">
+    <option value="">All active orders</option>
+    <option value="owing" {% if status == "owing" %}selected{% endif %}>Owing money</option>
+    <option value="todeliver" {% if status == "todeliver" %}selected{% endif %}>Blocks still to deliver</option>
+    <option value="done" {% if status == "done" %}selected{% endif %}>Paid and delivered</option>
+    <option value="cancelled" {% if status == "cancelled" %}selected{% endif %}>Cancelled</option></select></div>
+  <div class="field"><label for="f_k">Type</label><select id="f_k" name="kind"><option value="">Orders and sales</option>
+    <option value="order" {% if kind == "order" %}selected{% endif %}>Orders only</option><option value="sale" {% if kind == "sale" %}selected{% endif %}>Sales only</option></select></div>
+  <div class="field"><label for="f_q">Customer or number</label><input type="search" id="f_q" name="q" value="{{ q }}" placeholder="Search"></div>
+  <button class="btn">Apply</button>
+  {% if can_export %}<a class="btn quiet" href="?{{ query }}{% if query %}&{% endif %}export=csv">{% icon "download" %} Export CSV</a>{% endif %}
+</form>
+
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th class="num">Total</th><th>Paid</th><th>Delivered</th><th></th></tr></thead>
+  <tbody>{% for o in rows %}
+    <tr {% if o.is_void %}class="void"{% endif %}>
+      <td><a href="{% url 'order_detail' o.pk %}">{{ o.number }}</a>{% if o.is_sale %}<br><span class="chip">Sale</span>{% endif %}</td><td style="white-space:nowrap">{{ o.date|date:"d M Y" }}</td>
+      <td>{{ o.customer_name }}{% if o.location %}<br><span class="faint small">{{ o.location }}</span>{% endif %}</td>
+      <td class="money">{{ o.total|floatformat:"2g" }}</td>
+      <td>{% if o.is_void %}<span class="chip bad">Cancelled</span>{% else %}<div class="prog"><span class="track"><span class="fill {% if o.pay_status == 'paid' %}ok{% endif %}" style="width:{{ o.paid_pct }}%"></span></span><small>{% if o.pay_status == "paid" %}Paid{% elif o.pay_status == "part" %}Owes {{ o.balance|floatformat:"2g" }}{% else %}Not paid{% endif %}</small></div>{% endif %}</td>
+      <td>{% if not o.is_void %}<div class="prog"><span class="track"><span class="fill {% if o.delivery_status == 'done' %}ok{% endif %}" style="width:{{ o.delivered_pct }}%"></span></span><small>{{ o.blocks_delivered }} of {{ o.blocks_ordered }}</small></div>{% endif %}</td>
+      <td class="actions"><a class="btn sm quiet" href="{% url 'order_detail' o.pk %}">Open</a></td></tr>
+  {% empty %}<tr><td colspan="7" class="empty">No orders match.{% if can_add %} Record one with the New order or sale button.{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

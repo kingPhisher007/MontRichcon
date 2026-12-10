@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+<a class="back" href="{% url 'user_list' %}">{% icon "back" %} Users</a>
+<div class="page-head"><h1>New user</h1></div>
+<form method="post" class="panel form-wrap" novalidate>{% csrf_token %}
+  {% for f in form %}
+  <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+    {% if f.help_text %}<span class="hint">{{ f.help_text|safe }}</span>{% endif %}
+    {% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>
+  {% endfor %}
+  <div class="form-actions"><button class="btn primary">Create user</button><a class="btn quiet" href="{% url 'user_list' %}">Cancel</a></div>
+</form>
+{% endblock %}

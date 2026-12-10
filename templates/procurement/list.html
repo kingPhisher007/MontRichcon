@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Procurement - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Procurement</h1><p>Who you bought cement (by the bag) and quarry dust (by the trip) from, and at what price. Cement bought adds to stock.</p></div>
+  {% if can_add %}<a class="btn primary" href="{% url 'purchase_add' %}">{% icon "plus" %} Record purchase</a>{% endif %}</div>
+
+<div class="stats">
+  <div class="stat"><span class="lbl">{% icon "cart" %}Spent</span><span class="big">{{ currency }}{{ spend|floatformat:"2g" }}</span><span class="sub">{{ date_from|date:"d M" }} to {{ date_to|date:"d M Y" }}</span></div>
+  {% for r in per_item %}<div class="stat"><span class="lbl">{% icon "box" %}{{ r.product__name }}</span><span class="big">{{ r.qty|floatformat:"-2g" }}</span><span class="sub">{{ r.product__unit }}s for {{ currency }}{{ r.spend|floatformat:"2g" }}</span></div>{% endfor %}
+</div>
+
+<div class="grid-2" style="margin-bottom:20px">
+  <section class="panel" aria-labelledby="ph-h">
+    <div class="panel-head"><h2 id="ph-h">Price history</h2><span class="faint small">last 8 purchases each</span></div>
+    <p class="panel-sub">Price each over time. A rise is red and a fall is green because you are the buyer.</p>
+    <div class="history">{% for h in history %}
+      <div class="hist"><span class="muted">{{ h.product.name }} per {{ h.product.unit }}</span>
+        {% if h.latest %}<span class="big">{{ currency }}{{ h.latest.unit_price|floatformat:"2g" }}</span>
+          <span class="small faint">{{ h.latest.supplier }}, {{ h.latest.date|date:"d M" }}</span>
+          {% if h.change is not None and h.change != 0 %}<span class="delta {% if h.change > 0 %}up{% else %}down{% endif %}">{% if h.change > 0 %}Up{% else %}Down{% endif %} {{ h.change_abs }}% since the last buy</span>{% endif %}
+          {% if h.spark %}<svg class="spark" viewBox="0 0 {{ h.spark.w }} {{ h.spark.h }}" role="img" aria-label="Price trend for {{ h.product.name }} over its last {{ h.n }} purchases"><polyline points="{{ h.spark.points }}"/><circle cx="{{ h.spark.last.0 }}" cy="{{ h.spark.last.1 }}" r="4"/></svg>{% endif %}
+        {% else %}<span class="faint">No purchases yet.</span>{% endif %}
+      </div>{% endfor %}</div>
+  </section>
+  <section class="panel" aria-labelledby="sup-h">
+    <div class="panel-head"><h2 id="sup-h">Spend by supplier</h2><span class="faint small">{{ currency }}, this filter</span></div>
+    <p class="panel-sub">Bars start at zero so lengths compare honestly.</p>
+    {% if by_supplier %}<div class="hbars">{% for b in by_supplier %}<div class="hbar"><span class="name">{{ b.label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ b.value|floatformat:"2g" }}</span></div>{% endfor %}</div>
+    {% else %}<p class="faint">Nothing bought in this period.</p>{% endif %}
+  </section>
+</div>
+
+<form class="filters" method="get">
+  <div class="field"><label for="f_from">From</label><input type="date" id="f_from" name="from" value="{{ date_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_to">To</label><input type="date" id="f_to" name="to" value="{{ date_to|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_item">Item</label><select id="f_item" name="item"><option value="">All</option>{% for i in items %}<option value="{{ i.pk }}" {% if item_id == i.pk|stringformat:"s" %}selected{% endif %}>{{ i.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f_sup">Supplier</label><select id="f_sup" name="supplier"><option value="">All</option>{% for s in suppliers %}<option value="{{ s.pk }}" {% if supplier_id == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+  <span class="check"><input type="checkbox" id="f_void" name="void" value="1" {% if show_void %}checked{% endif %}><label for="f_void">Show void</label></span>
+  <button class="btn">Apply</button>
+  {% if can_export %}<a class="btn quiet" href="?{{ query }}{% if query %}&{% endif %}export=csv">{% icon "download" %} Export CSV</a>{% endif %}
+</form>
+
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Date</th><th>Item</th><th>Supplier</th><th class="num">Quantity</th><th class="num">Price each</th><th class="num">Total</th><th>Received by</th><th>Reference</th><th></th></tr></thead>
+  <tbody>{% for p in rows %}
+    <tr {% if p.is_void %}class="void"{% endif %}><td style="white-space:nowrap">{{ p.date|date:"d M Y" }}</td><td>{{ p.product }}</td><td>{{ p.supplier }}</td>
+      <td class="num">{{ p.quantity|floatformat:"-2g" }} {{ p.product.unit }}{{ p.quantity|pluralize }}</td><td class="num">{{ p.unit_price|floatformat:"2g" }}</td><td class="money">{{ p.total|floatformat:"2g" }}</td>
+      <td>{{ p.received_by }}</td><td>{{ p.reference|default:"-" }}</td>
+      <td class="actions">{% if p.is_void %}<span class="chip bad" title="{{ p.void_reason }}">Void</span>{% endif %}{% if can_edit %} <a class="btn sm quiet" href="{% url 'purchase_edit' p.pk %}">{% if p.is_void %}Open{% else %}{% icon "edit" %} Edit{% endif %}</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9" class="empty">No purchases in this period.{% if can_add %} Record one with the button above.{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ r.number }} - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'receipt_list' %}">{% icon "back" %} Receipts</a>
+<div class="page-head"><div><h1>Receipt {{ r.number }}{% if r.is_void %} <span class="chip bad">Void</span>{% endif %}</h1><p>{{ p.date|date:"l d F Y" }} · <a href="{% url 'order_detail' o.pk %}">{{ o.number }}</a> · {{ o.customer_name }}</p></div>
+  {% if can_print %}<form method="post" action="{% url 'receipt_print' r.pk %}" target="_blank">{% csrf_token %}<button class="btn primary">{% icon "journal" %} {{ print_label }}{% if left is not None %} ({{ left }} left){% endif %}</button></form>{% endif %}</div>
+{% if r.is_void %}<div class="msgs"><div class="msg warning">{% icon "alert" %}<span>This payment was voided: {{ p.void_reason }}. The number stays in the list so nothing is missing.</span></div></div>{% endif %}
+<div class="grid-2">
+<section class="panel"><div class="panel-head"><h2>Payment</h2></div>
+  <dl class="facts"><div><dt>Amount received</dt><dd>{{ currency }}{{ p.amount|floatformat:"2g" }}</dd></div><div><dt>Paid by</dt><dd>{{ p.get_method_display }}{% if p.reference %} · {{ p.reference }}{% endif %}</dd></div>
+  <div><dt>Order total</dt><dd>{{ currency }}{{ o.total|floatformat:"2g" }}</dd></div><div><dt>Paid so far</dt><dd>{{ currency }}{{ paid_total|floatformat:"2g" }}</dd></div><div><dt>Balance after this payment</dt><dd>{{ currency }}{{ balance|floatformat:"2g" }}</dd></div>
+  <div><dt>Received by</dt><dd>{{ p.created_by.display_name|default:"-" }}</dd></div></dl></section>
+<section class="panel"><div class="panel-head"><h2>Printed</h2></div>
+  <div class="tbl-wrap"><table><thead><tr><th>Copy</th><th>When</th><th>By</th></tr></thead>
+  <tbody>{% for l in prints %}<tr><td>{% if l.copy_no == 1 %}Original{% else %}Duplicate {{ l.copy_no|add:"-1" }}{% endif %}</td><td>{{ l.printed_at|date:"d M Y H:i" }}</td><td>{{ l.printed_by.display_name|default:"-" }}</td></tr>
+  {% empty %}<tr><td colspan="3" class="empty">Not printed yet.</td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+{% endblock %}

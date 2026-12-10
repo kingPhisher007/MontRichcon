@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Production - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Production</h1><p>What each machine made, and what it used. Good blocks go into stock and cure first; cement and quarry dust come out of stock.</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">{% if can_add %}<a class="btn" href="{% url 'downtime_add' %}">{% icon "pause" %} Record downtime</a><a class="btn primary" href="{% url 'production_add' %}">{% icon "plus" %} Record production</a>{% endif %}</div></div>
+
+<section class="panel" aria-labelledby="board-h" style="margin-bottom:20px">
+  <div class="panel-head"><h2 id="board-h">Machine board, last 14 days</h2><span class="faint small">one row per active machine</span></div>
+  <p class="panel-sub">A blank day is shown as not entered, so a missing record stands out. Mark days a machine did not work with a reason.</p>
+  <div style="overflow-x:auto"><table class="board">
+    <thead><tr><th></th>{% for d in board.days %}<th>{{ d|date:"d" }}</th>{% endfor %}<th></th></tr></thead>
+    <tbody>{% for r in board.rows %}<tr><th class="mach" scope="row">{{ r.machine.name }}</th>
+      {% for c in r.cells %}<td title="{{ c.text }}"><span class="dot {{ c.kind }}">{% if c.kind == "worked" %}{% icon "check" %}{% elif c.kind == "down" %}{% icon "x" %}{% elif c.kind == "partial" %}&frac12;{% endif %}<span class="sr">{{ c.text }}</span></span></td>{% endfor %}
+      <td class="sum">{{ r.worked }} worked, {{ r.down }} down, {{ r.blank }} not entered</td></tr>
+    {% empty %}<tr><td class="faint">No active machines. Add one under Machines.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="legend"><span><i class="dot worked">{% icon "check" %}</i> Worked</span><span><i class="dot partial">&frac12;</i> Worked, lost time</span><span><i class="dot down">{% icon "x" %}</i> Did not work</span><span><i class="dot blank"></i> Not entered</span></div>
+</section>
+
+<div class="grid-2" style="margin-bottom:20px">
+  <section class="panel" aria-labelledby="daily-h">
+    <div class="panel-head"><h2 id="daily-h">Good blocks per day</h2><span class="faint small">all machines, last 14 days</span></div>
+    <p class="panel-sub">{{ daily.total|floatformat:"0g" }} good blocks in 14 days. The best day was {{ daily.top|floatformat:"0g" }}.</p>
+    <svg class="activity" viewBox="0 0 560 150" role="img" aria-label="Bar chart of good blocks made per day over the last 14 days">
+      <line class="grid" x1="0" x2="560" y1="118.5" y2="118.5"/>
+      {% for b in daily.bars %}<g><title>{{ b.tip }}</title><rect class="bar{% if b.zero %} zero{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="3"/>{% if b.label %}<text class="lbl" x="{{ b.cx }}" y="138">{{ b.label }}</text>{% endif %}</g>{% endfor %}
+    </svg>
+  </section>
+  <section class="panel" aria-labelledby="out-h">
+    <div class="panel-head"><h2 id="out-h">Output per machine</h2><span class="faint small">good blocks, this filter</span></div>
+    <p class="panel-sub">Bars start at zero so lengths compare honestly.</p>
+    {% if output_bars %}<div class="hbars">{% for b in output_bars %}<div class="hbar"><span class="name">{{ b.label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ b.value|floatformat:"0g" }}</span></div>{% endfor %}</div>
+    {% else %}<p class="faint">No production in this period.</p>{% endif %}
+    {% if reasons %}<h2 style="margin:20px 0 10px;font-size:.95rem">Why machines stopped</h2><div class="hbars">{% for b in reasons %}<div class="hbar"><span class="name">{{ b.label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ b.value }} day{{ b.value|pluralize }}</span></div>{% endfor %}</div>{% endif %}
+  </section>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="lbl">{% icon "layers" %}Good blocks</span><span class="big">{{ good|floatformat:"0g" }}</span><span class="sub">{{ date_from|date:"d M" }} to {{ date_to|date:"d M Y" }}</span></div>
+  <div class="stat"><span class="lbl">{% icon "alert" %}Rejected</span><span class="big">{{ rejected|floatformat:"0g" }}</span><span class="sub">{% if reject_pct is not None %}{{ reject_pct }}% of all blocks made{% else %}none made{% endif %}</span></div>
+  <div class="stat"><span class="lbl">{% icon "box" %}Cement used</span><span class="big">{{ bags|floatformat:"-2g" }}</span><span class="sub">bags</span></div>
+  <div class="stat"><span class="lbl">{% icon "check" %}Yield</span><span class="big">{% if yield is not None %}{{ yield }}{% else %}-{% endif %}</span><span class="sub">blocks per bag</span></div>
+</div>
+
+<form class="filters" method="get">
+  <div class="field"><label for="f_from">From</label><input type="date" id="f_from" name="from" value="{{ date_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_to">To</label><input type="date" id="f_to" name="to" value="{{ date_to|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_m">Machine</label><select id="f_m" name="machine"><option value="">All</option>{% for m in machines %}<option value="{{ m.pk }}" {% if machine_id == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f_p">Block</label><select id="f_p" name="product"><option value="">All</option>{% for p in products %}<option value="{{ p.pk }}" {% if product_id == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.short_label }}</option>{% endfor %}</select></div>
+  <span class="check"><input type="checkbox" id="f_void" name="void" value="1" {% if show_void %}checked{% endif %}><label for="f_void">Show void</label></span>
+  <button class="btn">Apply</button>
+</form>
+
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Date</th><th>Machine</th><th>Block</th><th class="num">Good</th><th class="num">Rejected</th><th class="num">Cement (bags)</th><th class="num">Dust (trips)</th><th class="num">Blocks per bag</th><th>Crew</th><th></th></tr></thead>
+  <tbody>{% for p in rows %}
+    <tr {% if p.is_void %}class="void"{% endif %}><td style="white-space:nowrap">{{ p.date|date:"d M Y" }}</td><td>{{ p.machine }}</td><td>{{ p.product.short_label }}</td>
+      <td class="money">{{ p.good_blocks|floatformat:"0g" }}</td><td class="num">{{ p.rejected_blocks }}</td><td class="num">{{ p.cement_bags|floatformat:"-2" }}</td><td class="num">{{ p.dust_trips|floatformat:"-2" }}</td>
+      <td class="num">{% if p.yield_per_bag is not None %}{{ p.yield_per_bag }}{% else %}-{% endif %}</td><td class="small">{{ p.crew|default:"-" }}</td>
+      <td class="actions">{% if p.is_void %}<span class="chip bad" title="{{ p.void_reason }}">Void</span>{% endif %}{% if can_edit %} <a class="btn sm quiet" href="{% url 'production_edit' p.pk %}">{% if p.is_void %}Open{% else %}{% icon "edit" %} Edit{% endif %}</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="10" class="empty">No production in this period.{% if can_add %} Record it with the button above.{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Deliveries - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Deliveries</h1><p>Blocks that have left the yard. Recording one takes the blocks out of stock.</p></div>
+  {% if can_add %}<a class="btn primary" href="{% url 'delivery_pick' %}">{% icon "plus" %} Record delivery</a>{% endif %}</div>
+<div class="stats">
+  <div class="stat"><span class="lbl">{% icon "truck" %}Today</span><span class="big">{{ today_blocks }}</span><span class="sub">blocks out</span></div>
+  <div class="stat"><span class="lbl">{% icon "box" %}This filter</span><span class="big">{{ blocks }}</span><span class="sub">blocks in {{ count }} deliver{{ count|pluralize:"y,ies" }}</span></div>
+  {% if show_payout %}<div class="stat"><span class="lbl">{% icon "wallet" %}Loader payout</span><span class="big">{{ currency }}{{ payout|floatformat:"2g" }}</span><span class="sub">blocks loaded × rate</span></div>{% endif %}
+</div>
+{% if bars %}<div class="grid-2" style="margin-bottom:20px">
+  <section class="panel" aria-labelledby="dd-h"><div class="panel-head"><h2 id="dd-h">Blocks out per day</h2><span class="faint small">last {{ days_n }} delivery day{{ days_n|pluralize }}</span></div>
+    <svg class="activity" viewBox="0 0 560 150" role="img" aria-label="Bar chart of blocks delivered per day">
+      <line class="grid" x1="0" x2="560" y1="118.5" y2="118.5"/>
+      {% for b in bars %}<g><title>{{ b.tip }}</title><rect class="bar{% if b.zero %} zero{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="3"/><text class="lbl" x="{{ b.cx }}" y="138">{{ b.label }}</text></g>{% endfor %}
+    </svg></section>
+  <section class="panel" aria-labelledby="dp-h"><div class="panel-head"><h2 id="dp-h">By block</h2></div>
+    <div class="hbars">{% for b in by_product %}<div class="hbar"><span class="name">{{ b.label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ b.value }}</span></div>{% endfor %}</div></section>
+</div>{% endif %}
+<form class="filters" method="get">
+  <div class="field"><label for="f_from">From</label><input type="date" id="f_from" name="from" value="{{ date_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_to">To</label><input type="date" id="f_to" name="to" value="{{ date_to|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_q">Customer or order</label><input type="search" id="f_q" name="q" value="{{ q }}" placeholder="Search"></div>
+  <span class="check"><input type="checkbox" id="f_void" name="void" value="1" {% if show_void %}checked{% endif %}><label for="f_void">Show void</label></span>
+  <button class="btn">Apply</button>
+</form>
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Date</th><th>Order</th><th>Customer</th><th>Blocks</th>{% if show_payout %}<th class="num">Payout</th>{% endif %}<th></th></tr></thead>
+  <tbody>{% for d in rows %}<tr {% if d.is_void %}class="void"{% endif %}><td style="white-space:nowrap"><a href="{% url 'delivery_detail' d.pk %}">{{ d.date|date:"d M Y" }}</a></td>
+    <td><a href="{% url 'order_detail' d.order_id %}">{{ d.order.number }}</a></td><td>{{ d.order.customer_name }}{% if d.order.location %}<br><span class="faint small">{{ d.order.location }}</span>{% endif %}</td>
+    <td>{% for l in d.lines.all %}{{ l.quantity }} × {{ l.order_line.product.name }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+    {% if show_payout %}<td class="money">{{ d.payout|floatformat:"2g" }}</td>{% endif %}
+    <td class="actions">{% if d.is_void %}<span class="chip bad" title="{{ d.void_reason }}">Void</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="empty">No deliveries in this period.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

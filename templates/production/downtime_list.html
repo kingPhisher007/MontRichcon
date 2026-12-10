@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Machine downtime - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Machine downtime</h1><p>Days a machine did not work, or worked but lost time, with the reason. Fill these in so a blank day on the board means "not entered", not "probably fine".</p></div>
+  {% if can_add %}<a class="btn primary" href="{% url 'downtime_add' %}">{% icon "plus" %} Record downtime</a>{% endif %}</div>
+<div class="stats">
+  <div class="stat"><span class="lbl">{% icon "x" %}Days not working</span><span class="big">{{ days_down }}</span><span class="sub">{{ date_from|date:"d M" }} to {{ date_to|date:"d M Y" }}</span></div>
+  <div class="stat"><span class="lbl">{% icon "pause" %}Hours lost</span><span class="big">{{ hours_lost|floatformat:"-1" }}</span><span class="sub">on days that still worked</span></div>
+</div>
+<form class="filters" method="get">
+  <div class="field"><label for="f_from">From</label><input type="date" id="f_from" name="from" value="{{ date_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_to">To</label><input type="date" id="f_to" name="to" value="{{ date_to|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_m">Machine</label><select id="f_m" name="machine"><option value="">All</option>{% for m in machines %}<option value="{{ m.pk }}" {% if machine_id == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></div>
+  <span class="check"><input type="checkbox" id="f_void" name="void" value="1" {% if show_void %}checked{% endif %}><label for="f_void">Show void</label></span>
+  <button class="btn">Apply</button>
+</form>
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Date</th><th>Machine</th><th>What happened</th><th>Reason</th><th class="num">Hours lost</th><th>Notes</th><th></th></tr></thead>
+  <tbody>{% for d in rows %}<tr {% if d.is_void %}class="void"{% endif %}><td style="white-space:nowrap">{{ d.date|date:"d M Y" }}</td><td>{{ d.machine }}</td><td>{{ d.get_status_display }}</td><td>{{ d.get_reason_display }}</td>
+    <td class="num">{{ d.hours_lost|floatformat:"-1"|default:"-" }}</td><td class="small">{{ d.notes|default:"-" }}</td>
+    <td class="actions">{% if d.is_void %}<span class="chip bad" title="{{ d.void_reason }}">Void</span>{% endif %}{% if can_edit %} <a class="btn sm quiet" href="{% url 'downtime_edit' d.pk %}">{% if d.is_void %}Open{% else %}{% icon "edit" %} Edit{% endif %}</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="empty">No downtime in this period.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

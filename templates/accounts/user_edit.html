@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+<a class="back" href="{% url 'user_list' %}">{% icon "back" %} Users</a>
+<div class="page-head"><h1>{{ target.username }} {% if target.is_superuser %}<span class="tag" style="vertical-align:middle">Admin</span>{% endif %}</h1></div>
+
+<div class="layout-2">
+  <div>
+    <form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="action" value="profile">
+      <h2>Profile</h2>
+      {% for f in profile_form %}
+        {% if f.field.widget.input_type == 'checkbox' %}
+        <div class="field"><span class="check">{{ f }} <label for="{{ f.id_for_label }}">Account active (can log in)</label></span></div>
+        {% else %}
+        <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>
+        {% endif %}
+        {% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}
+      {% endfor %}
+      <button class="btn primary sm">Save profile</button>
+    </form>
+    <form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="action" value="password">
+      <h2>Set a new password</h2>
+      {% for f in password_form %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+        {% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>{% endfor %}
+      <button class="btn sm">Set password</button>
+    </form>
+  </div>
+
+  <div>
+    {% if target.is_superuser %}
+      <div class="msgs"><div class="msg">{% icon "info" %}<span>Admins can do everything. There is nothing to choose here.</span></div></div>
+    {% else %}
+      <form method="post" class="panel" style="margin-bottom:16px">{% csrf_token %}<input type="hidden" name="action" value="template">
+        <div class="field" style="margin-bottom:10px"><label for="tpl">Start from a role template</label>
+          <select name="template" id="tpl">{% for k, label in templates %}<option value="{{ k }}" {% if target.role_template == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="form-actions" style="margin-top:0"><button class="btn sm">Add its permissions</button><span class="small muted">Adds to what they already have. Fine-tune below.</span></div>
+      </form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="permissions">
+        <p class="small muted" style="margin-bottom:14px;max-width:70ch">Ticked permissions are permanent until you untick them. Receipts are the exception: you can give a use count that counts down to zero, and then you must grant them again.</p>
+        {% for label, rows in groups %}
+        <fieldset class="perm-module" style="margin-inline:0"><legend style="display:none">{{ label }}</legend>
+          <h2>{{ label }}</h2>
+          {% for r in rows %}
+          <div class="perm-row">
+            <input type="checkbox" name="perm_{{ r.perm.code }}" id="p_{{ r.perm.code }}" {% if r.granted %}checked{% endif %}>
+            <label for="p_{{ r.perm.code }}">{{ r.perm.label }}</label>
+            {% if r.perm.limitable %}
+            <input type="number" min="0" name="uses_{{ r.perm.code }}" aria-label="Uses for {{ r.perm.label }}" value="{% if r.granted and r.uses_left is not None %}{{ r.uses_left }}{% endif %}" placeholder="no limit">
+            <span class="small {% if r.used_up %}err{% else %}muted{% endif %}">{% if r.used_up %}used up{% else %}uses left{% endif %}</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </fieldset>
+        {% endfor %}
+        <button class="btn primary">Save permissions</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

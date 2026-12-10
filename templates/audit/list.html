@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+<div class="page-head"><div><h1>Audit log</h1><p>Who did what and when. Entries cannot be edited or deleted.</p></div></div>
+<form class="toolbar" method="get">
+  <input type="search" name="user" value="{{ user_q }}" placeholder="User" aria-label="User">
+  <input type="search" name="action" value="{{ action_q }}" placeholder="Action, for example product" aria-label="Action">
+  <button class="btn">{% icon "search" %} Filter</button>
+</form>
+<div class="tbl-wrap"><table>
+  <thead><tr><th>When</th><th>User</th><th>Action</th><th>About</th><th>Details</th><th>IP</th></tr></thead>
+  <tbody>{% for e in page %}
+    <tr><td style="white-space:nowrap" class="small">{{ e.timestamp|date:"d M Y H:i:s" }}</td><td>{{ e.username|default:"-" }}</td><td><code style="font-family:var(--mono);font-size:.85rem">{{ e.action }}</code></td>
+      <td>{{ e.target_repr }}</td><td class="small muted">{% if e.detail %}{{ e.detail }}{% endif %}</td><td class="small">{{ e.ip_address|default:"" }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="empty">Nothing recorded yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+<div class="toolbar" style="justify-content:space-between;margin-top:14px">
+  <span class="small muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  <span>{% if page.has_previous %}<a class="btn sm" href="?page={{ page.previous_page_number }}&user={{ user_q|urlencode }}&action={{ action_q|urlencode }}">Previous</a>{% endif %}
+  {% if page.has_next %}<a class="btn sm" href="?page={{ page.next_page_number }}&user={{ user_q|urlencode }}&action={{ action_q|urlencode }}">Next</a>{% endif %}</span>
+</div>
+{% endblock %}

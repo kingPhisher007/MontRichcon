@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Record delivery - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'order_detail' o.pk %}">{% icon "back" %} {{ o.number }}</a>
+<div class="page-head"><div><h1>Record delivery for {{ o.customer_name }}</h1><p>{{ o.number }}{% if o.location %} · {{ o.location }}{% endif %}. Enter how many of each block went out this time.</p></div></div>
+{% if o.balance > 0 %}<div class="msgs"><div class="msg warning">{% icon "alert" %}<span>{{ currency }}{{ o.balance|floatformat:"2g" }} is still owed on this order.{% if credit_blocked %} Saving will be refused unless someone allowed to approve credit records it.{% else %} This will be a credit delivery.{% endif %}</span></div></div>{% endif %}
+<form method="post" class="panel form-wrap" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="msgs">{% for e in form.non_field_errors %}<div class="msg error">{% icon "alert" %}<span>{{ e }}</span></div>{% endfor %}</div>{% endif %}
+  {% for f in form %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+    {% if f.help_text %}<span class="hint">{{ f.help_text }}</span>{% endif %}{% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>{% endfor %}
+  <div class="form-actions"><button class="btn primary">Record delivery</button><a class="btn quiet" href="{% url 'order_detail' o.pk %}">Cancel</a></div>
+</form>
+{% endblock %}

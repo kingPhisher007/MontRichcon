@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{% if obj %}Edit {{ obj }}{% else %}Add {{ master.singular }}{% endif %} - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'master_list' master.key %}">{% icon "back" %} {{ master.title }}</a>
+<div class="page-head"><h1>{% if obj %}{{ obj }}{% else %}Add {{ master.singular }}{% endif %}</h1>
+  {% if obj and not obj.is_active %}<span class="chip">Inactive</span>{% endif %}</div>
+
+<div class="{% if destinations is not None and obj %}grid-2{% endif %}">
+  <form method="post" class="panel form-wrap" style="max-width:none" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<div class="msgs">{% for e in form.non_field_errors %}<div class="msg error">{% icon "alert" %}<span>{{ e }}</span></div>{% endfor %}</div>{% endif %}
+    {% for f in form %}
+      <div class="field">
+        <label for="{{ f.id_for_label }}">{{ f.label }}{% if f.name == "selling_price" %} ({{ currency }}){% endif %}</label>
+        {{ f }}
+        {% if f.help_text %}<span class="hint">{{ f.help_text }}</span>{% endif %}
+        {% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="form-actions"><button class="btn primary">{% if obj %}Save changes{% else %}Add {{ master.singular }}{% endif %}</button><a class="btn quiet" href="{% url 'master_list' master.key %}">Cancel</a></div>
+  </form>
+
+  {% if obj and master.key == "customer" %}
+  <section class="panel">
+    <h2>Delivery destinations</h2>
+    <p class="panel-sub">Places this customer has blocks delivered to. You pick from these when you book a delivery.</p>
+    <ul class="list">{% for d in destinations %}
+      <li><span>{{ d.label }}</span><form method="post" action="{% url 'destination_remove' 'customer' obj.pk d.pk %}">{% csrf_token %}<button class="btn sm quiet danger">Remove</button></form></li>
+    {% empty %}<li class="faint">No destinations yet.</li>{% endfor %}</ul>
+    <form method="post" class="row-form" action="{% url 'destination_add' 'customer' obj.pk %}">{% csrf_token %}
+      <input type="text" name="label" placeholder="For example: Kasoa site, plot 12" aria-label="New destination" maxlength="160"><button class="btn">{% icon "plus" %} Add</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

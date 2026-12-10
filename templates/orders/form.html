@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{% if obj %}Edit {{ obj.number }}{% else %}New order or sale{% endif %} - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% if obj %}{% url 'order_detail' obj.pk %}{% else %}{% url 'order_list' %}{% endif %}">{% icon "back" %} {% if obj %}{{ obj.number }}{% else %}Orders{% endif %}</a>
+<div class="page-head"><h1>{% if obj %}Edit {{ obj.number }}{% else %}New order or sale{% endif %}</h1></div>
+<form method="post" class="panel form-wrap form-wide" novalidate id="order-form" data-prices="{{ prices }}">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="msgs">{% for e in form.non_field_errors %}<div class="msg error">{% icon "alert" %}<span>{{ e }}</span></div>{% endfor %}</div>{% endif %}
+  {% if formset.non_form_errors %}<div class="msgs">{% for e in formset.non_form_errors %}<div class="msg error">{% icon "alert" %}<span>{{ e }}</span></div>{% endfor %}</div>{% endif %}
+  {% for f in form %}{% if not f.name|slice:":4" == "pay_" %}
+    <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+      {% if f.help_text %}<span class="hint">{{ f.help_text }}</span>{% endif %}
+      {% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>{% endif %}
+  {% endfor %}
+  <h2 style="margin:18px 0 8px">Blocks</h2>
+  {% if lines_editable %}
+  {{ formset.management_form }}
+  <div class="line-rows">{% for lf in formset %}
+    <div class="line-row">{% for h in lf.hidden_fields %}{{ h }}{% endfor %}
+      <div class="field"><label for="{{ lf.product.id_for_label }}">Block</label>{{ lf.product }}{% for e in lf.product.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>
+      <div class="field"><label for="{{ lf.quantity.id_for_label }}">How many</label>{{ lf.quantity }}{% for e in lf.quantity.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>
+      <div class="field"><label for="{{ lf.unit_price.id_for_label }}">Price each ({{ currency }})</label>{{ lf.unit_price }}{% for e in lf.unit_price.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>
+      {% if lf.instance.pk %}<span class="check del">{{ lf.DELETE }}<label for="{{ lf.DELETE.id_for_label }}">Remove</label></span>{% endif %}
+      {% for e in lf.non_field_errors %}<span class="err">{{ e }}</span>{% endfor %}
+    </div>{% endfor %}</div>
+  <p class="hint">Need a different block on the same order? Use another row. Spare rows stay empty.</p>
+  <div class="out"><span>Order total</span><span class="total-preview">{{ currency }}<output id="order-total">{% if obj %}{{ obj.total|floatformat:2 }}{% else %}-{% endif %}</output></span></div>
+  {% else %}
+  <div class="msgs"><div class="msg warning">{% icon "alert" %}<span>Blocks have already left on this order, so the lines are locked. Void the delivery first if a line is wrong.</span></div></div>
+  {% endif %}
+  {% if form.pay_amount %}<h2 style="margin:18px 0 6px">Payment</h2><p class="panel-sub">Payment taken at the counter. Leave it empty if they have not paid; you can add payments later from the order.</p>
+  {% for f in form %}{% if f.name|slice:":4" == "pay_" %}
+    <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}{% if f.name == "pay_amount" %} ({{ currency }}){% endif %}</label>{{ f }}
+      {% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>{% endif %}{% endfor %}{% endif %}
+  <div class="form-actions"><button class="btn primary">{% if obj %}Save changes{% else %}Save{% endif %}</button><a class="btn quiet" href="{% if obj %}{% url 'order_detail' obj.pk %}{% else %}{% url 'order_list' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Daily summary - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Daily summary</h1><p>{{ d|date:"l d F Y" }}. Worked out from what was recorded, nothing typed by hand.</p></div>
+  <div class="row-inline"><a class="btn quiet" href="?date={{ prev|date:'Y-m-d' }}">{% icon "back" %} Previous day</a>
+    {% if next %}<a class="btn quiet" href="?date={{ next|date:'Y-m-d' }}">Next day</a>{% endif %}
+    <button type="button" class="btn quiet" data-print>{% icon "journal" %} Print</button></div></div>
+<form class="filters" method="get"><div class="field"><label for="f_date">Day</label><input type="date" id="f_date" name="date" value="{{ d|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div><button class="btn">Show</button></form>
+<div class="stats tight">
+  <div class="stat"><span class="lbl">{% icon "wallet" %}Money received</span><span class="big">{{ currency }}{{ s.received|floatformat:"2g" }}</span><span class="sub">{{ s.payments }} payment{{ s.payments|pluralize }}</span></div>
+  {% if costs %}<div class="stat"><span class="lbl">{% icon "cart" %}Money spent</span><span class="big">{{ currency }}{{ s.spent|floatformat:"2g" }}</span><span class="sub">expenses and materials</span></div>
+  <div class="stat"><span class="lbl">{% icon "wallet" %}Labour pay</span><span class="big">{{ currency }}{{ s.labour|floatformat:"2g" }}</span><span class="sub">production and delivery</span></div>
+  <div class="stat"><span class="lbl">{% icon "chart" %}Net for the day</span><span class="big">{{ currency }}{{ s.net|floatformat:"2g" }}</span><span class="sub">in minus out</span></div>{% endif %}
+  <div class="stat"><span class="lbl">{% icon "layers" %}Blocks made</span><span class="big">{{ s.good }}</span><span class="sub">{{ s.rejected }} rejected</span></div>
+  <div class="stat"><span class="lbl">{% icon "truck" %}Blocks delivered</span><span class="big">{{ s.out_blocks }}</span><span class="sub">{{ s.deliveries|length }} deliver{{ s.deliveries|length|pluralize:"y,ies" }}</span></div>
+</div>
+<div class="grid-2" style="margin-bottom:16px">
+  <section class="panel"><div class="panel-head"><h2>Money in, by method</h2></div>
+    {% if methods %}<div class="hbars">{% for b in methods %}<div class="hbar"><span class="name">{{ b.label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ b.value|floatformat:"2g" }}</span></div>{% endfor %}</div>{% else %}<p class="empty">No payments received.</p>{% endif %}</section>
+  {% if costs %}<section class="panel"><div class="panel-head"><h2>Money out, by category</h2></div>
+    {% if cats %}<div class="hbars">{% for b in cats %}<div class="hbar"><span class="name">{{ b.label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ b.value|floatformat:"2g" }}</span></div>{% endfor %}</div>{% else %}<p class="empty">Nothing spent.</p>{% endif %}</section>{% endif %}
+</div>
+<div class="grid-2" style="margin-bottom:16px">
+  <section class="panel"><div class="panel-head"><h2>Production by machine</h2></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Machine</th><th class="num">Good</th><th class="num">Rejected</th><th class="num">Cement bags</th><th></th></tr></thead>
+    <tbody>{% for m in s.machines %}<tr><td>{{ m.name }}</td><td class="num">{{ m.good }}</td><td class="num">{{ m.rejected }}</td><td class="num">{{ m.bags|floatformat:"-2" }}</td><td class="faint small">{{ m.note }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">No production recorded for this day.</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class="panel"><div class="panel-head"><h2>Deliveries</h2></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th class="num">Blocks</th></tr></thead>
+    <tbody>{% for x in s.deliveries %}<tr><td><a href="{% url 'order_detail' x.order_id %}">{{ x.order.number }}</a></td><td>{{ x.order.customer_name }}</td><td class="num">{{ x.blocks }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="empty">No deliveries on this day.</td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+{% if costs %}<section class="panel"><div class="panel-head"><h2>Labour pay for the day</h2></div>
+  <dl class="facts"><div><dt>Production pay</dt><dd>{{ currency }}{{ s.production_pay|floatformat:"2g" }}</dd></div><div><dt>Delivery payout</dt><dd>{{ currency }}{{ s.delivery_payout|floatformat:"2g" }}</dd></div><div><dt>Total labour pay</dt><dd>{{ currency }}{{ s.labour|floatformat:"2g" }}</dd></div></dl>
+  {% if not rule_set %}<p class="faint small">The production pay rule is not set yet, so production pay is 0.00. The admin sets it in Settings once it is decided.</p>{% endif %}</section>{% endif %}
+{% endblock %}

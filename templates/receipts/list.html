@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Receipts - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Receipts</h1><p>Every payment gets a numbered receipt. Printing the first copy issues it; later copies are marked DUPLICATE.</p></div></div>
+{% if left_issue is not None and left_issue is not False or left_reprint is not None and left_reprint is not False %}
+<div class="stats">
+  {% if left_issue is not None and left_issue is not False %}<div class="stat"><span class="lbl">{% icon "journal" %}Receipts you may still issue</span><span class="big">{{ left_issue }}</span></div>{% endif %}
+  {% if left_reprint is not None and left_reprint is not False %}<div class="stat"><span class="lbl">{% icon "journal" %}Duplicates you may still print</span><span class="big">{{ left_reprint }}</span></div>{% endif %}
+</div>{% endif %}
+<form class="filters" method="get"><div class="field"><label for="f_q">Receipt, customer or order</label><input type="search" id="f_q" name="q" value="{{ q }}" placeholder="Search"></div><button class="btn">Search</button></form>
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Receipt</th><th>Date</th><th>Order</th><th>Customer</th><th>Method</th><th class="num">Amount</th><th>Printed</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr {% if r.is_void %}class="void"{% endif %}><td><a href="{% url 'receipt_detail' r.pk %}">{{ r.number }}</a></td><td style="white-space:nowrap">{{ r.payment.date|date:"d M Y" }}</td>
+    <td><a href="{% url 'order_detail' r.payment.order_id %}">{{ r.payment.order.number }}</a></td><td>{{ r.payment.order.customer_name }}</td><td>{{ r.payment.get_method_display }}</td>
+    <td class="money">{{ r.payment.amount|floatformat:"2g" }}</td><td>{% if r.print_count == 0 %}<span class="faint">not yet</span>{% else %}{{ r.print_count }} time{{ r.print_count|pluralize }}{% endif %}</td>
+    <td class="actions">{% if r.is_void %}<span class="chip bad" title="{{ r.payment.void_reason }}">Void</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="empty">No receipts yet. They appear when a payment is recorded.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

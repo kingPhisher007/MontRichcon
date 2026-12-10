@@ -1,0 +1,77 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+<div class="page-head"><div><h1>Welcome, {{ user.display_name }}</h1>
+  <p>{% if user.is_admin %}You are the admin: you can do everything, and you decide what everyone else can do.{% else %}You can see the parts of the system the admin has given you. More screens arrive as the system is built.{% endif %}</p></div></div>
+
+{% if quick %}<div class="toolbar" style="margin-bottom:20px">{% for label, name, icon in quick %}<a class="btn {% if forloop.first %}primary{% endif %}" href="{% url name %}">{% icon icon %} {{ label }}</a>{% endfor %}</div>{% endif %}
+
+{% if today %}<div class="stats tight">
+  <a class="stat" href="{% url 'daily_summary' %}"><span class="lbl">{% icon "wallet" %}Received today</span><span class="big">{{ currency }}{{ today.received|floatformat:"2g" }}</span><span class="sub">see the daily summary</span></a>
+  <a class="stat" href="{% url 'daily_summary' %}"><span class="lbl">{% icon "layers" %}Blocks made today</span><span class="big">{{ today.good }}</span><span class="sub">good blocks</span></a>
+  <a class="stat" href="{% url 'daily_summary' %}"><span class="lbl">{% icon "truck" %}Blocks delivered today</span><span class="big">{{ today.out }}</span><span class="sub">left the yard</span></a>
+  <a class="stat" href="{% url 'report_view' 'unpaid' %}"><span class="lbl">{% icon "alert" %}Still owed to us</span><span class="big">{{ currency }}{{ today.owed|floatformat:"2g" }}</span><span class="sub">all open orders</span></a>
+</div>{% endif %}
+{% if tiles %}<div class="stats">{% for t in tiles %}
+  <a class="stat" href="{% url 'master_list' t.master.key %}"><span class="lbl">{% icon t.master.icon %}{{ t.label }}</span><span class="big">{{ t.n }}</span><span class="sub">{{ t.sub }}</span></a>
+{% endfor %}</div>{% endif %}
+
+<div class="grid-2">
+  {% if matrix %}
+  <section class="panel" aria-labelledby="range-h">
+    <div class="panel-head"><h2 id="range-h">The block range</h2><span class="faint small">{{ currency }} per block</span></div>
+    <p class="panel-sub">Width follows the block size. Two openings mean hollow; none means solid. There is no hollow 4".</p>
+    <div class="matrix">
+      <span></span><span class="colhead">Hollow</span><span class="colhead">Solid</span>
+      {% for row in matrix %}
+        <span class="axis">{{ row.size }}"</span>
+        {% for c in row.cells %}
+          {% if c.p %}
+          <a class="cell" style="text-decoration:none;color:inherit" href="{% url 'master_list' 'product' %}">{% block_glyph row.size c.kind %}
+            {% if c.p.selling_price is not None %}<span class="price">{{ currency }}{{ c.p.price_text }}</span>{% else %}<span class="price unset">price not set</span>{% endif %}</a>
+          {% else %}<div class="cell none">{% if row.size == 4 and c.kind == "hollow" %}Not made{% else %}Not in the list{% endif %}</div>{% endif %}
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if stock_blocks %}
+  <section class="panel" aria-labelledby="stk-h">
+    <div class="panel-head"><h2 id="stk-h">Blocks in stock</h2><a class="small" href="{% url 'stock_overview' %}">Open stock</a></div>
+    <p class="panel-sub">Available can be sold today. Curing blocks are locked for {{ curing_days }} days after they are made.</p>
+    <div class="hbars">{% for r in stock_blocks %}<div class="hbar" style="grid-template-columns:78px 1fr auto"><span class="name">{{ r.product.short_label }}</span>
+      <span class="stackbar"><span class="a" style="width:{{ r.avail_pct }}%"></span><span class="c" style="width:{{ r.curing_pct }}%"></span></span>
+      <span class="val" style="min-width:7rem">{{ r.available|floatformat:"0g" }}{% if r.curing > 0 %} <span class="faint small">+{{ r.curing|floatformat:"0g" }} curing</span>{% endif %}</span></div>{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  {% if machines %}
+  <section class="panel" aria-labelledby="mach-h">
+    <div class="panel-head"><h2 id="mach-h">Machines</h2><a class="small" href="{% url 'master_list' 'machine' %}">Manage</a></div>
+    <p class="panel-sub">Output and downtime per machine appear here once production is recorded.</p>
+    <div class="machines">{% for m in machines %}<div class="machine {% if not m.is_active %}retired{% endif %}">{% icon "cog" %}<strong>{{ m.name }}</strong>{% if m.is_active %}<span class="chip ok">In use</span>{% else %}<span class="chip">Retired</span>{% endif %}</div>{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  {% if activity %}
+  <section class="panel" aria-labelledby="act-h">
+    <div class="panel-head"><h2 id="act-h">Recorded actions, last 14 days</h2><span class="faint small">{{ activity.total }} total</span></div>
+    <p class="panel-sub">Every sign-in, change and permission use is written to the audit log. Busiest day: {{ activity.top }}.</p>
+    <svg class="activity" viewBox="0 0 560 150" role="img" aria-label="Bar chart of audit log entries per day for the last 14 days">
+      <line class="grid" x1="0" x2="560" y1="118.5" y2="118.5"/>
+      {% for b in activity.bars %}<g><title>{{ b.day }}: {{ b.n }} action{{ b.n|pluralize }}</title>
+        <rect class="bar{% if b.zero %} zero{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="3"/>
+        {% if b.tick %}<text x="{{ b.x|add:0 }}" y="138">{{ b.tick }}</text>{% endif %}</g>{% endfor %}
+    </svg>
+  </section>
+  {% endif %}
+
+  {% if steps %}
+  <section class="panel" aria-labelledby="build-h">
+    <div class="panel-head"><h2 id="build-h">Build progress</h2><span class="faint small">{{ steps_done }} of {{ steps|length }} steps done</span></div>
+    <p class="panel-sub">Each step ends with something you can test.</p>
+    <ol class="steps">{% for name, st in steps %}<li class="{{ st }}">{{ name }}{% if st == "now" %} <span class="sr">(next)</span>{% endif %}</li>{% endfor %}</ol>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

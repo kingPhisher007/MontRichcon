@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Plugins</h1><p>A plugin stays hidden and blocked until you switch it on here. Most are built in later sprints; switching one on before it exists changes nothing yet.</p></div></div>
+<div class="panel" style="padding-top:6px;padding-bottom:6px">
+  {% for r in rows %}
+  <div class="plugin">
+    <div><strong>{{ r.f.name }}</strong>{% if r.f.soon %} <span class="chip warn">Wanted soon</span>{% endif %}<div class="small muted">{{ r.f.description }}</div></div>
+    <form method="post" class="switch">{% csrf_token %}<input type="hidden" name="key" value="{{ r.f.key }}"><input type="hidden" name="enabled" value="{% if r.on %}0{% else %}1{% endif %}">
+      <span class="small muted">{% if r.on %}On{% else %}Off{% endif %}</span>
+      <button type="submit" aria-pressed="{% if r.on %}true{% else %}false{% endif %}" aria-label="{{ r.f.name }}: {% if r.on %}on, switch off{% else %}off, switch on{% endif %}"></button></form>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

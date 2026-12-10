@@ -1,0 +1,47 @@
+{% load static ui perms %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ company_name }}{% endblock %}</title>
+  <script src="{% static 'js/theme-init.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="{% url 'home' %}">{% logo %}<span>{{ company_name }}</span></a>
+    <button class="btn icon quiet" type="button" data-theme-toggle><span data-for="light">{% icon "moon" %}</span><span data-for="dark" hidden>{% icon "sun" %}</span></button>
+    <button class="btn icon quiet" type="button" data-menu aria-expanded="false" aria-controls="rail" aria-label="Menu">{% icon "menu" %}</button>
+  </header>
+  <nav class="rail" id="rail" aria-label="Main">
+    <a class="brand" href="{% url 'home' %}">{% logo %}<span>{{ company_name }}<small>Operations</small></span></a>
+    <a class="nav" href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>{% icon "home" %}Home</a>
+    {% for group, items in nav_groups %}
+      <div class="nav-group">{{ group }}</div>
+      {% for m in items %}<a class="nav" href="{{ m.url }}" {% if m.current %}aria-current="page"{% endif %}>{% icon m.icon %}{{ m.title }}</a>{% endfor %}
+    {% endfor %}
+    {% if user|can:"audit.view" or user.is_admin %}<div class="nav-group">Admin</div>{% endif %}
+    {% if user|can:"audit.view" %}<a class="nav" href="{% url 'audit_list' %}" {% if request.resolver_match.url_name == 'audit_list' %}aria-current="page"{% endif %}>{% icon "journal" %}Audit log</a>{% endif %}
+    {% if user.is_admin %}
+      <a class="nav" href="{% url 'user_list' %}" {% if 'user_' in request.resolver_match.url_name %}aria-current="page"{% endif %}>{% icon "users" %}Users</a>
+      <a class="nav" href="{% url 'settings' %}" {% if request.resolver_match.url_name == 'settings' %}aria-current="page"{% endif %}>{% icon "sliders" %}Settings</a>
+      <a class="nav" href="{% url 'features' %}" {% if request.resolver_match.url_name == 'features' %}aria-current="page"{% endif %}>{% icon "plug" %}Plugins</a>
+    {% endif %}
+    <div class="rail-foot">
+      <div class="who">{% icon "user" %}<span>{{ user.display_name }}</span>{% if user.is_admin %}<span class="tag">Admin</span>{% endif %}</div>
+      <div class="row">
+        <button class="btn sm" type="button" data-theme-toggle><span data-for="light">{% icon "moon" %} Dark</span><span data-for="dark" hidden>{% icon "sun" %} Light</span></button>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn sm quiet">{% icon "logout" %} Log out</button></form>
+      </div>
+    </div>
+  </nav>
+  <main class="main">
+    {% if messages %}<div class="msgs" role="status">{% for m in messages %}<div class="msg {{ m.tags }}">{% if m.tags == 'success' %}{% icon "check" %}{% elif m.tags == 'error' or m.tags == 'warning' %}{% icon "alert" %}{% else %}{% icon "info" %}{% endif %}<span>{{ m }}</span></div>{% endfor %}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>

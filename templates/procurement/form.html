@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{% if obj %}Edit purchase{% else %}Record purchase{% endif %} - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'purchase_list' %}">{% icon "back" %} Procurement</a>
+<div class="page-head"><h1>{% if obj %}Purchase of {{ obj.product }}{% else %}Record a purchase{% endif %}</h1>{% if obj.is_void %}<span class="chip bad">Void</span>{% endif %}</div>
+<form method="post" class="panel form-wrap" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="msgs">{% for e in form.non_field_errors %}<div class="msg error">{% icon "alert" %}<span>{{ e }}</span></div>{% endfor %}</div>{% endif %}
+  {% for f in form %}
+    <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}{% if f.name == "unit_price" %} ({{ currency }}){% endif %}</label>{{ f }}
+      {% if f.help_text %}<span class="hint">{{ f.help_text }}</span>{% endif %}
+      {% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>
+    {% if f.name == "unit_price" %}<div class="out"><span>Total to pay</span><span class="total-preview">{{ currency }}<output id="total-preview">{% if obj %}{{ obj.total|floatformat:2 }}{% else %}-{% endif %}</output></span></div>{% endif %}
+  {% endfor %}
+  {% if not obj.is_void %}<div class="form-actions"><button class="btn primary">{% if obj %}Save changes{% else %}Record purchase{% endif %}</button><a class="btn quiet" href="{% url 'purchase_list' %}">Cancel</a></div>{% endif %}
+</form>
+{% if obj %}{% url 'purchase_void' obj.pk as void_url %}{% include "partials/void_box.html" with noun="purchase" void_url=void_url %}{% endif %}
+{% endblock %}

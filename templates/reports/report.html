@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ title }} - {{ company_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'report_list' %}">{% icon "back" %} Reports</a>
+<div class="page-head"><div><h1>{{ title }}</h1><p>{{ desc }}{% if ranged %} · {{ date_from|date:"d M Y" }} to {{ date_to|date:"d M Y" }}{% endif %}</p></div>
+  <div class="row-inline"><button type="button" class="btn quiet" data-print>{% icon "journal" %} Print or save as PDF</button>
+  {% if can_export %}<a class="btn" href="?from={{ date_from|date:'Y-m-d' }}&to={{ date_to|date:'Y-m-d' }}&export=csv">{% icon "box" %} Download for Excel</a>{% endif %}</div></div>
+{% if ranged %}<form class="filters" method="get">
+  <div class="field"><label for="f_from">From</label><input type="date" id="f_from" name="from" value="{{ date_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_to">To</label><input type="date" id="f_to" name="to" value="{{ date_to|date:'Y-m-d' }}"></div>
+  <button class="btn">Show</button></form>{% endif %}
+{% if note %}<p class="faint small" style="margin:0 0 12px">{{ note }}</p>{% endif %}
+{% if bars %}<section class="panel" style="margin-bottom:16px"><div class="hbars">{% for b in bars %}<div class="hbar"><span class="name">{{ b.label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ b.value|floatformat:"-2g" }}</span></div>{% endfor %}</div></section>{% endif %}
+<div class="tbl-wrap"><table>
+  <thead><tr>{% for c in columns %}<th {% if kinds|length and forloop.counter0 < kinds|length %}{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in rows %}<tr>{% for c in r %}<td class="{{ c.cls }}">{{ c.v }}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ columns|length }}" class="empty">Nothing recorded in this period.</td></tr>{% endfor %}</tbody>
+  {% if totals %}<tfoot><tr>{% for c in totals %}<td class="{{ c.cls }}">{{ c.v }}</td>{% endfor %}</tr></tfoot>{% endif %}
+</table></div>
+{% endblock %}

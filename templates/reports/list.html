@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Reports - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reports</h1><p>Pick a report, set the dates, then read it, print it or download it for Excel.</p></div>
+  <a class="btn primary" href="{% url 'daily_summary' %}">{% icon "chart" %} Daily summary</a></div>
+<div class="report-grid">{% for r in items %}<a class="panel report-card" href="{% url 'report_view' r.key %}"><h2>{{ r.title }}</h2><p class="faint">{{ r.desc }}</p></a>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Expenses - {{ company_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Expenses</h1><p>Everything spent day to day that is not cement or quarry dust: tools, boots, electricity, fuel, repairs.</p></div>
+  {% if can_add %}<a class="btn primary" href="{% url 'expense_add' %}">{% icon "plus" %} Record expense</a>{% endif %}</div>
+
+<div class="stats">
+  <div class="stat"><span class="lbl">{% icon "wallet" %}Today</span><span class="big">{{ currency }}{{ today_total|floatformat:"2g" }}</span><span class="sub">so far</span></div>
+  <div class="stat"><span class="lbl">{% icon "wallet" %}This week</span><span class="big">{{ currency }}{{ week_total|floatformat:"2g" }}</span><span class="sub">from Monday</span></div>
+  <div class="stat"><span class="lbl">{% icon "wallet" %}This month</span><span class="big">{{ currency }}{{ month_total|floatformat:"2g" }}</span><span class="sub">since the 1st</span></div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px">
+  <section class="panel" aria-labelledby="cat-h">
+    <div class="panel-head"><h2 id="cat-h">Where the money went</h2><span class="faint small">{{ currency }}, this filter</span></div>
+    <p class="panel-sub">{{ date_from|date:"d M" }} to {{ date_to|date:"d M Y" }}: {{ currency }}{{ range_total|floatformat:"2g" }} in {{ count }} expense{{ count|pluralize }}.</p>
+    {% if by_category %}<div class="hbars">{% for b in by_category %}<div class="hbar"><span class="name">{{ b.label }}</span><span class="track"><span class="fill" style="width:{{ b.pct }}%"></span></span><span class="val">{{ b.value|floatformat:"2g" }}</span></div>{% endfor %}</div>
+    {% else %}<p class="faint">Nothing spent in this period.</p>{% endif %}
+  </section>
+  <section class="panel" aria-labelledby="wk-h">
+    <div class="panel-head"><h2 id="wk-h">Spend per week</h2><span class="faint small">last 8 weeks, weeks start Monday</span></div>
+    <p class="panel-sub">{{ currency }}{{ weekly.total|floatformat:"2g" }} in total. The tallest week was {{ currency }}{{ weekly.top|floatformat:"2g" }}.</p>
+    <svg class="activity" viewBox="0 0 560 150" role="img" aria-label="Bar chart of expenses per week for the last 8 weeks">
+      <line class="grid" x1="0" x2="560" y1="118.5" y2="118.5"/>
+      {% for b in weekly.bars %}<g><title>{{ b.tip }}</title><rect class="bar{% if b.zero %} zero{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="3"/><text class="lbl" x="{{ b.cx }}" y="138">{{ b.label }}</text></g>{% endfor %}
+    </svg>
+  </section>
+</div>
+
+<form class="filters" method="get">
+  <div class="field"><label for="f_from">From</label><input type="date" id="f_from" name="from" value="{{ date_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_to">To</label><input type="date" id="f_to" name="to" value="{{ date_to|date:'Y-m-d' }}"></div>
+  <div class="field"><label for="f_cat">Category</label><select id="f_cat" name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c.pk }}" {% if category_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f_q">Description</label><input type="search" id="f_q" name="q" value="{{ q }}" placeholder="Search"></div>
+  <span class="check"><input type="checkbox" id="f_void" name="void" value="1" {% if show_void %}checked{% endif %}><label for="f_void">Show void</label></span>
+  <button class="btn">Apply</button>
+  {% if can_export %}<a class="btn quiet" href="?{{ query }}{% if query %}&{% endif %}export=csv">{% icon "download" %} Export CSV</a>{% endif %}
+</form>
+
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid by</th><th class="num">Amount</th><th></th></tr></thead>
+  <tbody>{% for e in rows %}
+    <tr {% if e.is_void %}class="void"{% endif %}><td style="white-space:nowrap">{{ e.date|date:"d M Y" }}</td><td>{{ e.category }}</td><td>{{ e.description }}</td><td>{{ e.paid_by }}</td><td class="money">{{ e.amount|floatformat:"2g" }}</td>
+      <td class="actions">{% if e.is_void %}<span class="chip bad" title="{{ e.void_reason }}">Void</span>{% endif %}{% if can_edit %} <a class="btn sm quiet" href="{% url 'expense_edit' e.pk %}">{% if e.is_void %}Open{% else %}{% icon "edit" %} Edit{% endif %}</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="empty">No expenses in this period.{% if can_add %} Record one with the button above.{% endif %}</td></tr>{% endfor %}</tbody>
+  {% if rows %}<tfoot><tr><td colspan="4">Total (void excluded)</td><td class="money">{{ range_total|floatformat:"2g" }}</td><td></td></tr></tfoot>{% endif %}
+</table></div>
+{% endblock %}
