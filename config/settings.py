@@ -117,6 +117,13 @@ if _engine == "url":
             "OPTIONS": {"sslmode": os.environ.get("DB_SSLMODE", "prefer")},
         }
     }
+    # DB_SCHEMA keeps this app's tables in their own schema, so it can share a Postgres database
+    # (for example the free one on Render) with another app without touching that app's tables.
+    _schema = os.environ.get("DB_SCHEMA", "").strip()
+    if _schema:
+        if not _schema.replace("_", "").isalnum():
+            raise ImproperlyConfigured("DB_SCHEMA may only contain letters, digits and underscores")
+        DATABASES["default"]["OPTIONS"]["options"] = f"-c search_path={_schema}"
 elif _engine == "sqlite":
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 else:
